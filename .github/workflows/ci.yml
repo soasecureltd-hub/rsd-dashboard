@@ -34,6 +34,27 @@ jobs:
       - name: Audit dependencies for known vulnerabilities
         run: pip-audit -r requirements.txt --progress-spinner off
 
+  agent:
+    name: Camera agent tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # oldest supported for the agent
+          cache: pip
+          cache-dependency-path: |
+            agent/requirements.txt
+            agent/requirements-dev.txt
+      # Headless OpenCV on CI (no display); same version as agent/requirements.txt.
+      - run: |
+          pip install -r agent/requirements-dev.txt
+          pip uninstall -y opencv-python
+          pip install "opencv-python-headless==$(grep -oP '^opencv-python==\K.*' agent/requirements.txt)"
+      - run: python -m pytest agent/tests
+      - name: Audit dependencies for known vulnerabilities
+        run: pip-audit -r agent/requirements.txt --progress-spinner off
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest

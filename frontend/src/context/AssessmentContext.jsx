@@ -9,6 +9,8 @@ const initialState = {
   loading: false,
   error: null,
   activeTab: 'input',
+  prefill: null,         // answers to start a new assessment from (camera suggestions)
+  prefillKey: 0,         // bumps to remount the form with a new prefill
 };
 
 function reducer(state, action) {
@@ -18,13 +20,15 @@ function reducer(state, action) {
     case 'SET_ERROR':
       return { ...state, error: action.payload };
     case 'SET_ASSESSMENT':
-      return { ...state, assessment: action.payload, findings: null, predictions: null, activeTab: 'results', error: null };
+      return { ...state, assessment: action.payload, findings: null, predictions: null, activeTab: 'results', error: null, prefill: null };
     case 'SET_FINDINGS':
       return { ...state, findings: action.payload };
     case 'SET_PREDICTIONS':
       return { ...state, predictions: action.payload };
     case 'SET_TAB':
       return { ...state, activeTab: action.payload };
+    case 'START_PREFILLED':
+      return { ...state, prefill: action.payload, prefillKey: state.prefillKey + 1, activeTab: 'input' };
     case 'RESET':
       return initialState;
     default:

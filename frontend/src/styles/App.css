@@ -21,7 +21,9 @@
 
 .nav-menu {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
 }
 
 .nav-menu button {
@@ -63,6 +65,14 @@
 
   .app-main {
     padding: 1rem;
+  }
+
+  .nav-menu {
+    gap: 0.25rem;
+  }
+
+  .nav-menu button {
+    padding: 6px 10px;
   }
 }
 

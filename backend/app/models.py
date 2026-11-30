@@ -1,8 +1,10 @@
 """
 Database models using SQLAlchemy ORM
 """
-from sqlalchemy import Column, Integer, String, Float, DateTime, JSON, Text, Boolean, ForeignKey
+from sqlalchemy import (Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, LargeBinary,
+                        String, Text, UniqueConstraint)
 from datetime import datetime, timezone
+from sqlalchemy.orm import deferred
 from app.db import Base
 
 
@@ -65,3 +67,68 @@ class AIPrediction(Base):
     
     # Explanations
     shap_values = Column(JSON, nullable=True)
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+class VisionAgent(Base):
+    """An on-site camera agent. Authenticates with a key whose SHA-256 is stored."""
+    __tablename__ = "vision_agents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE", name="fk_vision_agents_user_id_users"),
+                     index=True, nullable=False)
+    name = Column(String(100), nullable=False)
+    facility_name = Column(String(200), nullable=True)
+    key_hash = Column(String(64), nullable=False, unique=True, index=True)
+    key_prefix = Column(String(12), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=_now)
+    last_seen_at = Column(DateTime(timezone=True), nullable=True)
+    agent_version = Column(String(40), nullable=True)
+    revoked = Column(Boolean, default=False, nullable=False)
+
+
+class VisionCamera(Base):
+    """A camera as last reported by its agent's heartbeat."""
+    __tablename__ = "vision_cameras"
+    __table_args__ = (UniqueConstraint("agent_id", "camera_key", name="uq_vision_cameras_agent_camera"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    agent_id = Column(Integer, ForeignKey("vision_agents.id", ondelete="CASCADE",
+                                          name="fk_vision_cameras_agent_id_vision_agents"),
+                      index=True, nullable=False)
+    camera_key = Column(String(40), nullable=False)
+    name = Column(String(100), nullable=False)
+    zones_json = Column(JSON, nullable=True)
+    status = Column(String(20), nullable=True)
+    health_json = Column(JSON, nullable=True)      # includes {"daily": {date: {observed, healthy}}}
+    counts_json = Column(JSON, nullable=True)
+    occupancy_json = Column(JSON, nullable=True)
+    last_snapshot_event_id = Column(Integer, nullable=True)   # no FK: avoids a cycle with events
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class VisionEvent(Base):
+    """Something a camera agent saw (intrusion, blocked exit, camera fault...)."""
+    __tablename__ = "vision_events"
+    __table_args__ = (UniqueConstraint("agent_id", "event_uid", name="uq_vision_events_agent_uid"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    agent_id = Column(Integer, ForeignKey("vision_agents.id", ondelete="CASCADE",
+                                          name="fk_vision_events_agent_id_vision_agents"),
+                      index=True, nullable=False)
+    camera_id = Column(Integer, ForeignKey("vision_cameras.id", ondelete="CASCADE",
+                                           name="fk_vision_events_camera_id_vision_cameras"),
+                       nullable=False)
+    event_uid = Column(String(32), nullable=False)
+    type = Column(String(30), nullable=False)
+    severity = Column(String(10), nullable=False)
+    zone_name = Column(String(80), nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    details_json = Column(JSON, nullable=True)
+    # Deferred: feeds and evidence never need the photo bytes; only the snapshot route loads them.
+    snapshot = deferred(Column(LargeBinary, nullable=True))
+    acknowledged_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_now)

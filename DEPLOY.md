@@ -69,7 +69,10 @@ only used by Render Blueprints, a paid feature; it documents the same settings.
    ```
 
 5. **Deploy Web Service**. In the logs you should see the migrations run
-   (`Running upgrade -> 001 … 003`) and then uvicorn start.
+   (`Running upgrade -> 001 … 004`), a `Database: postgresql` line, and then
+   uvicorn start. If the service fails to start with a DATABASE_URL error, the
+   variable is missing on Render: without it the app would use a SQLite file
+   inside the container and lose every account on each redeploy, so it refuses.
 6. Check `https://<your-service>.onrender.com/health` returns `{"status":"healthy"}`.
    Note the base URL: the API is at `https://<your-service>.onrender.com/api`.
 
@@ -109,6 +112,15 @@ Save; Render redeploys the backend.
 If the browser console shows a **CORS error**, `ALLOWED_ORIGINS` doesn't match
 the page's origin exactly. If requests go to `localhost:8000`, `VITE_API_URL`
 wasn't set for that deployment: set it and redeploy.
+
+## Camera agent (RSD Vision)
+
+Nothing extra to configure on Render or Vercel: migration 004 (camera tables)
+runs at start-up like the others, and the agent only makes outgoing HTTPS
+calls to the backend. Agents are registered from the dashboard's **Cameras**
+page; see [agent/README.md](agent/README.md) for the site laptop. Alert photos
+are stored in Postgres (newest 500 per agent, about 75 MB), within Supabase's
+free 500 MB.
 
 ## Secrets checklist
 

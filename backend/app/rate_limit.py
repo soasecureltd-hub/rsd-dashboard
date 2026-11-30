@@ -90,3 +90,7 @@ class LoginRateLimiter:
 
 
 login_limiter = LoginRateLimiter()
+
+# Camera agents: failed key checks per IP. "agent" stands in for the account,
+# so the per-account ceiling is effectively off (all agents share that name).
+agent_auth_limiter = LoginRateLimiter(limits={"account_ip": 30, "ip": 30, "account": 10**9})

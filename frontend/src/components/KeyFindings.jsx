@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/KeyFindings.css';
+import CameraEvidence from './CameraEvidence';
 
 const SEVERITY = {
   urgent: { label: 'Urgent', icon: '!' },
@@ -74,7 +75,7 @@ function Concern({ finding }) {
   );
 }
 
-export default function KeyFindings({ findings, facility }) {
+export default function KeyFindings({ findings, facility, assessment = null, onUseSuggestions }) {
   const [showAll, setShowAll] = useState(false);
 
   if (!findings) {
@@ -82,6 +83,7 @@ export default function KeyFindings({ findings, facility }) {
       <div className="kf-container">
         <h2>Key findings</h2>
         <p className="kf-muted">Findings appear here once the assessment has been analysed.</p>
+        {assessment && <CameraEvidence assessment={assessment} onUseSuggestions={onUseSuggestions} />}
       </div>
     );
   }
@@ -93,6 +95,8 @@ export default function KeyFindings({ findings, facility }) {
     <div className="kf-container">
       <h2>Key findings</h2>
       <p className="kf-summary">{summaryText(concerns)}</p>
+
+      {assessment && <CameraEvidence assessment={assessment} onUseSuggestions={onUseSuggestions} />}
 
       <section className="kf-section">
         <h3>Change since last time</h3>

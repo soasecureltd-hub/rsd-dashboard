@@ -41,6 +41,18 @@ App on `http://localhost:5173`.
 
 **Or with Docker:** `docker-compose up` (runs migrations, then both services).
 
+**Camera agent** (terminal 3, optional; from the repo root, Python 3.11+):
+```bash
+python -m venv .venv-agent && .venv-agent/Scripts/activate   # or source .venv-agent/bin/activate
+pip install -r agent/requirements-dev.txt
+python -m agent.models.download
+```
+Register an agent on the **Cameras** page (pointing the agent at
+`http://localhost:8000`), then follow [agent/README.md](agent/README.md).
+`python -m agent --config agent.yaml --no-upload --preview` runs it without
+sending anything. Agent tests: `python -m pytest agent/tests` (no model or
+camera needed).
+
 ## Project Structure Overview
 
 ### Backend (`/backend`)

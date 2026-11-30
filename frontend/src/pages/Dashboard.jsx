@@ -9,7 +9,10 @@ import '../styles/Dashboard.css';
 
 export default function Dashboard() {
   const { state, dispatch } = useAssessment();
-  const { assessment, findings, predictions, loading, error, activeTab } = state;
+  const { assessment, findings, predictions, loading, error, activeTab, prefill, prefillKey } = state;
+
+  // Camera evidence: open the form pre-filled with the suggested answers.
+  const startPrefilled = (answers) => dispatch({ type: 'START_PREFILLED', payload: answers });
 
   const handleAssessmentSubmit = async (formData) => {
     dispatch({ type: 'SET_LOADING', payload: true });
@@ -83,7 +86,20 @@ export default function Dashboard() {
 
       <div className="tab-content">
         {activeTab === 'input' && (
-          <RiskForm onSubmit={handleAssessmentSubmit} loading={loading} requireReview />
+          <>
+            {prefill && (
+              <div className="prefill-note" role="status">
+                Pre-filled from the last assessment with the cameras' suggested answers. Nothing changes until you submit.
+              </div>
+            )}
+            <RiskForm
+              key={prefillKey}
+              initialData={prefill}
+              onSubmit={handleAssessmentSubmit}
+              loading={loading}
+              requireReview
+            />
+          </>
         )}
         {activeTab === 'results' && assessment && (
           <RiskResults
@@ -96,7 +112,12 @@ export default function Dashboard() {
           <AIPredictions assessmentId={assessment.id} />
         )}
         {activeTab === 'findings' && (
-          <KeyFindings findings={findings} facility={assessment?.facility_name} />
+          <KeyFindings
+            findings={findings}
+            facility={assessment?.facility_name}
+            assessment={assessment}
+            onUseSuggestions={startPrefilled}
+          />
         )}
       </div>
     </div>

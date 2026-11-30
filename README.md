@@ -4,8 +4,10 @@ A web application for facility security risk assessment. Users sign in, fill in
 a security questionnaire, and get a weighted risk score, ML threat predictions,
 plain-language key findings and a downloadable PDF report.
 
-> The camera / computer-vision monitoring features now live in a separate app
-> and are no longer part of this repository.
+**RSD Vision** (camera agent): a small program that runs on a laptop at the
+site, watches its cameras and sends alerts with photos to RSD. They show up on
+**Live monitoring**, and as camera evidence in a facility's Key findings. See
+[agent/README.md](agent/README.md).
 
 ## Project Structure
 
@@ -23,11 +25,14 @@ RSD/
 │   │   ├── dependencies.py         # JWT auth dependency
 │   │   ├── routes/
 │   │   │   ├── auth.py             # Register / login / me
-│   │   │   └── risk.py             # Assessments, anomalies, predictions, PDF report
+│   │   │   ├── risk.py             # Assessments, findings, predictions, PDF report
+│   │   │   ├── agent.py            # Camera agent API (agent key): heartbeats, events
+│   │   │   └── vision.py           # Live monitoring API (login): agents, cameras, events, evidence
 │   │   └── services/
 │   │       ├── risk_service.py     # Scoring, risk velocity
 │   │       ├── findings_service.py # Key findings in plain language
 │   │       ├── ml_service.py       # Threat prediction model
+│   │       ├── vision_evidence.py  # Camera evidence -> findings and suggested answers
 │   │       └── report_service.py   # PDF report generation
 │   ├── alembic/                    # Database migrations
 │   ├── tests/                      # pytest suite
@@ -35,12 +40,16 @@ RSD/
 │   ├── requirements-dev.txt        # + test dependencies
 │   └── .env.example
 │
+├── agent/                          # RSD Vision on-site camera agent (Python)
+│   ├── demo/                       # Demo clips config, zones, acceptance runner
+│   └── tests/
+│
 ├── frontend/
 │   ├── src/
 │   │   ├── api/apiClient.js        # Axios client (attaches JWT)
 │   │   ├── context/                # AuthContext, AssessmentContext
-│   │   ├── components/             # RiskForm, RiskResults, AIPredictions, AnomalyReport
-│   │   ├── pages/                  # Home, Dashboard, Login, Register
+│   │   ├── components/             # RiskForm, RiskResults, KeyFindings, CameraEvidence, ...
+│   │   ├── pages/                  # Home, Dashboard, History, Monitoring, Cameras, Login, Register
 │   │   └── styles/
 │   ├── package.json
 │   └── vite.config.js
@@ -131,6 +140,20 @@ The backend container runs migrations automatically before starting.
 - "Change since previous" compares against the previous assessment of the
   same facility. Any past assessment can be reopened in the dashboard.
 
+### Live monitoring (RSD Vision)
+- **Cameras** page: register an on-site agent for a facility; its key is shown
+  once and stored only as a SHA-256 hash. Revoking a key stops the agent.
+- **Live monitoring** page: camera tiles (status, latest alert photo, people
+  counts) and an alert feed (restricted-area intrusion, loitering, blocked
+  exit, over capacity, camera covered/blurred/moved/offline), refreshed every
+  5 seconds, with photo viewer and acknowledge.
+- **Key findings → From cameras**: over the last 7 days, how much of the time
+  the cameras were working, blocked exits and camera faults, and suggested
+  answer changes. One click starts a new assessment pre-filled with them;
+  nothing changes until it is submitted.
+- Only alert photos (≤ 300 KB JPEG) leave the site; no video is sent or stored.
+  The newest 500 photos per agent are kept.
+
 ### PDF Report
 - Downloadable report with scores, weaknesses, recommendations and the latest
   AI prediction.
@@ -156,6 +179,17 @@ All `/api/risk/*` endpoints require `Authorization: Bearer <token>`.
 - `POST /api/auth/login` - OAuth2 form login (used by Swagger)
 - `POST /api/auth/login/json` - JSON login (used by the frontend)
 - `GET /api/auth/me` - Current user
+
+### Camera agent (`Authorization: Bearer rsda_...` agent key)
+- `POST /api/agent/heartbeat` - Cameras, health, zones, counts (every 30 s)
+- `POST /api/agent/events` - Multipart: `event` (JSON) + optional `snapshot` (JPEG). Repeats of the same `event_id` are ignored
+
+### Live monitoring (login)
+- `POST /api/vision/agents` - Register an agent (returns its key once); `GET` lists them; `DELETE /api/vision/agents/{id}` revokes
+- `GET /api/vision/cameras` - Camera tiles
+- `GET /api/vision/events?after_id=&before_id=&type=&camera_id=&limit=` - Alert feed, newest first
+- `GET /api/vision/events/{id}/snapshot` - Alert photo (JPEG); `POST /api/vision/events/{id}/ack` - Acknowledge
+- `GET /api/vision/evidence/{assessment_id}` - Camera evidence for that assessment's facility
 
 ### Risk
 - `POST /api/risk/assess` - Create and score an assessment
@@ -212,6 +246,10 @@ the matching revision before upgrading.
 cd backend
 pip install -r requirements-dev.txt
 pytest
+
+# camera agent (from the repo root)
+pip install -r agent/requirements-dev.txt
+python -m pytest agent/tests
 ```
 
 See [DEVELOPMENT.md](DEVELOPMENT.md#testing) for what is covered.
@@ -230,3 +268,5 @@ Frontend on **Vercel** (`frontend/vercel.json`), backend on **Render**
 - **Backend:** FastAPI, SQLAlchemy, Alembic, Pydantic, scikit-learn, NumPy,
   joblib, fpdf, PyJWT, argon2-cffi, Sentry SDK
 - **Frontend:** React 18, Vite, Axios, Recharts, Lucide React, Sentry
+- **Agent:** OpenCV, ONNX Runtime (YOLOX-Tiny, Apache-2.0; see `agent/MODELS.md`),
+  NumPy, Pydantic, PyYAML, httpx

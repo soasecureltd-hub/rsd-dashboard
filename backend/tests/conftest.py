@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.rate_limit import login_limiter  # noqa: E402
+from app.rate_limit import agent_auth_limiter, login_limiter  # noqa: E402
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -40,8 +40,10 @@ def _clean_db():
 def _fresh_login_limiter():
     """Failed-login counters are global; never let one test's failures leak into another."""
     login_limiter.reset()
+    agent_auth_limiter.reset()
     yield
     login_limiter.reset()
+    agent_auth_limiter.reset()
 
 
 @pytest.fixture
@@ -120,6 +122,17 @@ def assessment_payload(quality="Good", facility_name="HQ Main", **numeric):
             "staff_readiness": q,
         },
     }
+
+
+@pytest.fixture
+def make_agent(client):
+    """Register a camera agent for the user; returns (agent_id, key)."""
+    def _make(headers, facility_name=None, name="Site laptop"):
+        r = client.post("/api/vision/agents", json={"name": name, "facility_name": facility_name},
+                        headers=headers)
+        assert r.status_code == 201, r.text
+        return r.json()["id"], r.json()["key"]
+    return _make
 
 
 @pytest.fixture

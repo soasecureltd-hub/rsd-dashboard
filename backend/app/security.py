@@ -7,6 +7,8 @@
   and has published CVEs). Same format, so tokens issued before the switch
   stay valid until they expire.
 """
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 
@@ -74,3 +76,19 @@ def decode_access_token(token: str) -> Optional[str]:
         return None
     subject = payload.get("sub")
     return subject if isinstance(subject, str) and subject else None
+
+
+# ── Camera agent keys ─────────────────────────────────────────────────────────
+# Keys are 256-bit random, so a fast SHA-256 is safe to store and look up by
+# (unlike passwords, they can't be guessed from a dictionary).
+AGENT_KEY_PREFIX = "rsda_"
+
+
+def hash_agent_key(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def generate_agent_key() -> Tuple[str, str, str]:
+    """Return (key, key_hash, key_prefix). Only the hash and prefix are stored."""
+    key = AGENT_KEY_PREFIX + secrets.token_urlsafe(32)
+    return key, hash_agent_key(key), key[:12]

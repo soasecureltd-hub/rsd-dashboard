@@ -77,5 +77,20 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET_KEY must be at least 32 characters.")
         return self
 
+    @model_validator(mode="after")
+    def _validate_database(self):
+        """Refuse SQLite outside DEBUG.
+
+        On a hosted container (Render) the SQLite file lives on the container's
+        disk, so every redeploy silently wipes all accounts and assessments.
+        """
+        if not self.DEBUG and self.DATABASE_URL.startswith("sqlite"):
+            raise ValueError(
+                "DATABASE_URL points at SQLite while DEBUG is False. In production "
+                "the SQLite file is lost on every redeploy. Set DATABASE_URL to the "
+                "Postgres (Supabase) connection string."
+            )
+        return self
+
 
 settings = Settings()

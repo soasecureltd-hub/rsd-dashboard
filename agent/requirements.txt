@@ -1,0 +1,9 @@
+# RSD Vision agent (Python 3.11+). opencv-python includes the preview window;
+# servers without a display can swap in opencv-python-headless.
+opencv-python==5.1.0.95
+onnxruntime==1.32.0
+numpy==2.4.6
+pydantic==2.14.4
+PyYAML==6.0.4
+httpx==0.28.1
+tzdata==2026.6

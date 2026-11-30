@@ -4,6 +4,8 @@ import { AssessmentProvider } from './context/AssessmentContext';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import History from './pages/History';
+import Monitoring from './pages/Monitoring';
+import Cameras from './pages/Cameras';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import './styles/App.css';
@@ -35,6 +37,8 @@ function AppShell() {
           <button onClick={() => setCurrentPage('home')}>Home</button>
           <button onClick={() => setCurrentPage('dashboard')}>Assessment</button>
           <button onClick={() => setCurrentPage('history')}>History</button>
+          <button onClick={() => setCurrentPage('monitoring')}>Live monitoring</button>
+          <button onClick={() => setCurrentPage('cameras')}>Cameras</button>
         </nav>
         <div className="nav-user">
           <span className="nav-email">{user?.email}</span>
@@ -45,6 +49,8 @@ function AppShell() {
       <main className="app-main">
         {currentPage === 'home' && <Home onNavigate={setCurrentPage} />}
         {currentPage === 'dashboard' && <Dashboard />}
+        {currentPage === 'monitoring' && <Monitoring onNavigate={setCurrentPage} />}
+        {currentPage === 'cameras' && <Cameras onNavigate={setCurrentPage} />}
         {currentPage === 'history' && (
           <History
             onOpen={() => setCurrentPage('dashboard')}

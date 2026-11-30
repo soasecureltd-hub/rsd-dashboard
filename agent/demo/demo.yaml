@@ -1,0 +1,47 @@
+# Demo mode: python -m agent --demo [--preview]
+# Each "camera" is a recorded clip in clips/ (not in git; see README.md).
+# Zones for each clip live in zones/<key>.json; redraw them on your own clips
+# with: python -m agent.draw_zones --config agent/demo/demo.yaml --camera <key> ...
+# The agent key comes from RSD_AGENT_KEY (create one on the RSD Cameras page).
+
+backend_url: https://rsd-dashboard.onrender.com
+agent_key: ""
+timezone: Africa/Lagos
+facility_name: Demo Site
+process_fps: 5
+cooldown_seconds: 60          # shorter than on a real site, so a looping clip can alert again
+simulate_hour: 23             # demo meetings are in the daytime: treat open hours as if it were 23:00
+outbox_path: outbox.db
+model:
+  path: ../models/yolox_tiny.onnx
+
+cameras:
+  - key: intrusion_night
+    name: Stores (night)
+    source: clips/intrusion_night.mp4
+    expect: [intrusion]
+
+  - key: loitering
+    name: Front door
+    source: clips/loitering.mp4
+    expect: [loitering]
+
+  - key: exit_blocked
+    name: Fire exit B
+    source: clips/exit_blocked.mp4
+    expect: [exit_blocked, condition_cleared]
+
+  - key: tamper
+    name: Corridor camera
+    source: clips/tamper.mp4
+    expect: [camera_covered, condition_cleared]
+
+  - key: counting
+    name: Main entrance
+    source: clips/counting.mp4
+    expect: [people_in, people_out]
+
+  - key: crowd
+    name: Reception
+    source: clips/crowd.mp4
+    expect: [over_capacity]

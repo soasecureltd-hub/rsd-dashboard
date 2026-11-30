@@ -51,6 +51,26 @@ export const riskAPI = {
     apiClient.get(`/risk/assess/${assessmentId}/report`, { responseType: 'blob' }),
 };
 
+// Live monitoring (camera agents). Snapshots come back as blobs: the token goes
+// in the Authorization header, so <img src> can't fetch them directly.
+export const visionAPI = {
+  listAgents: () => apiClient.get('/vision/agents'),
+  createAgent: (data) => apiClient.post('/vision/agents', data),
+  revokeAgent: (id) => apiClient.delete(`/vision/agents/${id}`),
+  listCameras: () => apiClient.get('/vision/cameras'),
+  listEvents: ({ afterId, beforeId, type, cameraId, limit = 50 } = {}) => {
+    const params = { limit };
+    if (afterId != null) params.after_id = afterId;
+    if (beforeId != null) params.before_id = beforeId;
+    if (type) params.type = type;
+    if (cameraId != null) params.camera_id = cameraId;
+    return apiClient.get('/vision/events', { params });
+  },
+  getSnapshot: (eventId) => apiClient.get(`/vision/events/${eventId}/snapshot`, { responseType: 'blob' }),
+  ackEvent: (id) => apiClient.post(`/vision/events/${id}/ack`),
+  getEvidence: (assessmentId) => apiClient.get(`/vision/evidence/${assessmentId}`),
+};
+
 export const health = () => apiClient.get('/');
 export default apiClient;
 

@@ -1,0 +1,28 @@
+{
+  "zones": [
+    {
+      "name": "Fire exit B",
+      "type": "exit",
+      "threshold_seconds": 15,
+      "points": [
+        [
+          0.35,
+          0.3
+        ],
+        [
+          0.65,
+          0.3
+        ],
+        [
+          0.65,
+          0.95
+        ],
+        [
+          0.35,
+          0.95
+        ]
+      ]
+    }
+  ],
+  "reference_image": "exit_blocked.png"
+}

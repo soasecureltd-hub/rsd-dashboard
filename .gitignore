@@ -70,3 +70,10 @@ htmlcov/
 *.h5
 *.onnx
 *.pt
+
+# RSD Vision agent: models are downloaded, demo clips live outside git
+agent/models/*.onnx
+agent/models/*.part
+agent/demo/clips/*.mp4
+agent/outbox.db*
+agent/demo/outbox.db*

@@ -8,6 +8,7 @@ from app import migrate
 from app.db import Base
 
 IGNORED_TABLES = {"camera_health"}  # mirrors alembic/env.py
+HEAD = "004"
 
 
 def _url(tmp_path, name="m.db"):
@@ -46,7 +47,7 @@ def _make_legacy_db(url, revision):
 def test_fresh_database_matches_models(tmp_path):
     url = _url(tmp_path)
     migrate.run(url)
-    assert _revision(url) == "003"
+    assert _revision(url) == HEAD
 
     def diff(engine):
         include = lambda obj, name, type_, *a: not (type_ == "table" and name in IGNORED_TABLES)
@@ -70,7 +71,7 @@ def test_run_is_idempotent(tmp_path):
     url = _url(tmp_path)
     migrate.run(url)
     migrate.run(url)
-    assert _revision(url) == "003"
+    assert _revision(url) == HEAD
 
 
 def test_legacy_database_adopted_and_orphans_unlinked(tmp_path):
@@ -87,7 +88,7 @@ def test_legacy_database_adopted_and_orphans_unlinked(tmp_path):
 
     assert migrate.detect_legacy_revision(url) == "002"
     migrate.run(url)
-    assert _revision(url) == "003"
+    assert _revision(url) == HEAD
     assert len(_prediction_fks(url)) == 1
 
     def rows(engine):
@@ -102,7 +103,7 @@ def test_pre_ownership_legacy_database_gets_user_id(tmp_path):
     _make_legacy_db(url, "001")
     assert migrate.detect_legacy_revision(url) == "001"
     migrate.run(url)
-    assert _revision(url) == "003"
+    assert _revision(url) == HEAD
     columns = _with_engine(url, lambda e: {c["name"] for c in inspect(e).get_columns("assessments")})
     assert "user_id" in columns
 
